@@ -35,3 +35,10 @@ def test_status_ambang():
     assert forecast.status(0.61) == "Siaga"
     assert forecast.status(0.45) == "Waspada"
     assert forecast.status(0.29) == "Rendah"
+
+
+def test_status_memakai_ambang_hasil_validasi():
+    # ambang operasional nyata jauh di bawah 0,3/0,6 karena prevalensinya kecil
+    assert forecast.status(0.05, ambang_waspada=0.02, ambang_siaga=0.06) == "Waspada"
+    assert forecast.status(0.07, ambang_waspada=0.02, ambang_siaga=0.06) == "Siaga"
+    assert forecast.status(0.01, ambang_waspada=0.02, ambang_siaga=0.06) == "Rendah"

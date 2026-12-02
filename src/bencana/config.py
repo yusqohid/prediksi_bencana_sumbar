@@ -16,7 +16,8 @@ PERIODE = ("2021-01-01", "2025-12-31")
 TAHUN_UJI = (2022, 2023, 2024, 2025)
 SEEDS = (0, 42, 123, 2024, 7)
 FAR_MAKS = 0.10          # false-alert rate maksimum saat memilih ambang di data validasi
-AMBANG_WASPADA = 0.30    # hanya bermakna pada model terkalibrasi
+FAR_KETAT = 0.03         # ambang "Siaga" dipilih pada FAR yang lebih ketat
+AMBANG_WASPADA = 0.30    # nilai cadangan; ambang operasional sesungguhnya dihitung di data validasi
 AMBANG_SIAGA = 0.60
 
 # Fitur

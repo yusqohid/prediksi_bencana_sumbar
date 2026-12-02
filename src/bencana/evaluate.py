@@ -136,3 +136,32 @@ def bootstrap_ci(y, p, fungsi, n: int = 1000, alpha: float = 0.05, seed: int = 0
         nilai.append(float(fungsi(y[ambil], p[ambil])))
     lo, hi = np.nanpercentile(nilai, [100 * alpha / 2, 100 * (1 - alpha / 2)])
     return float(lo), float(hi)
+
+
+def ambang_operasional(panel: pd.DataFrame, fitur, jenis: str = "lr",
+                       tahun_validasi: int = 2024, seeds=config.SEEDS) -> dict:
+    """Ambang Waspada/Siaga dipilih di tahun validasi, bukan ditulis tangan.
+
+    Probabilitas model ini terkalibrasi pada prevalensi arsip (≈0,8%), sehingga nilai
+    0,30/0,60 hampir tidak pernah tercapai. Ambang di sini adalah titik operasi pada
+    false-alert rate 10% (Waspada) dan 3% (Siaga), diambil sebagai median lintas seed.
+    """
+    latih = panel[panel["tanggal"].dt.year < tahun_validasi]
+    valid = panel[panel["tanggal"].dt.year == tahun_validasi]
+    kolom = list(fitur) + config.KATEGORIKAL
+    rasio = (latih["is_bencana"] == 0).sum() / max(int(latih["is_bencana"].sum()), 1)
+    nilai = {"waspada": [], "siaga": []}
+    for seed in seeds:
+        pipe = buat_pipeline(jenis, list(fitur), seed, rasio)
+        pipe.fit(latih[kolom], latih["is_bencana"])
+        p = pipe.predict_proba(valid[kolom])[:, 1]
+        nilai["waspada"].append(ambang_dari_far(valid["is_bencana"], p, config.FAR_MAKS))
+        nilai["siaga"].append(ambang_dari_far(valid["is_bencana"], p, config.FAR_KETAT))
+    return {
+        "waspada": float(np.median(nilai["waspada"])),
+        "siaga": float(np.median(nilai["siaga"])),
+        "tahun_validasi": int(tahun_validasi),
+        "far_waspada": config.FAR_MAKS,
+        "far_siaga": config.FAR_KETAT,
+        "seeds": list(seeds),
+    }

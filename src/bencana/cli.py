@@ -46,10 +46,16 @@ def jalankan_forecast():
     model = evaluate.buat_pipeline(terpilih["model"], list(fitur), seed=config.SEEDS[0], rasio=rasio)
     model.fit(fitur_panel[kolom], fitur_panel["is_bencana"])
 
+    ambang = evaluate.ambang_operasional(fitur_panel, fitur, jenis=terpilih["model"])
+    (config.DATA_HASIL / "ambang_operasional.json").write_text(
+        json.dumps(ambang, indent=2, ensure_ascii=False), encoding="utf-8")
+
     riwayat = panel_df.groupby("kabupaten_kota")["is_bencana"].mean().to_dict()
     prakiraan = forecast.ambil_prakiraan()
-    hasil = forecast.prediksi(model, list(fitur), prakiraan, riwayat)
+    hasil = forecast.prediksi(model, list(fitur), prakiraan, riwayat, ambang)
     hasil.to_csv(config.DATA_HASIL / "prakiraan_7hari.csv", index=False)
+    print(f"ambang: Waspada={ambang['waspada']:.4f} Siaga={ambang['siaga']:.4f} "
+          f"(dipilih di {ambang['tahun_validasi']}, FAR {ambang['far_waspada']:.0%}/{ambang['far_siaga']:.0%})")
     print(hasil["status"].value_counts().to_string())
     print(f"total prediksi: {len(hasil)} baris ({hasil['kabupaten_kota'].nunique()} wilayah x 7 hari)")
     return hasil

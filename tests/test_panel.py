@@ -35,3 +35,20 @@ def test_label_biner_dan_jumlah_kejadian(hasil):
 def test_tanpa_nilai_hilang(hasil):
     p = hasil[0]
     assert not p[["curah_hujan_mm", "suhu", "kelembapan_udara"]].isna().any().any()
+
+
+def test_korelasi_hanya_hujan_ge_20mm(hasil):
+    korelasi = hasil[1]
+    assert (korelasi["curah_hujan_mm"] >= 20.0).all()
+    assert len(korelasi) == int((hasil[0]["is_bencana"].eq(1) & hasil[0]["curah_hujan_mm"].ge(20)).sum())
+
+
+def test_ringkasan_cakupan_per_tahun(hasil):
+    cakupan = hasil[2]
+    assert list(cakupan["tahun"]) == [2021, 2022, 2023, 2024, 2025]
+    assert cakupan.loc[cakupan["tahun"] == 2025, "hari_wilayah_bencana"].item() == 32
+    # 2021: 76 catatan mentah, tetapi 4 di antaranya berbagi tanggal+wilayah -> 72 hari-wilayah unik
+    assert cakupan.loc[cakupan["tahun"] == 2021, "hari_wilayah_bencana"].item() == 72
+    assert cakupan.loc[cakupan["tahun"] == 2021, "catatan_kejadian"].item() == 76
+    # 2025 wajib tercatat bolong di April, Mei, Juli, Agustus, Oktober
+    assert cakupan.loc[cakupan["tahun"] == 2025, "bulan_tanpa_kejadian"].item() == "4,5,7,8,10"

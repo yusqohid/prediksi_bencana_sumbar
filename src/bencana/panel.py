@@ -67,9 +67,32 @@ def bangun_panel(hujan=None, iklim=None, bencana=None):
     return panel, bangun_korelasi(panel), ringkasan_cakupan(panel)
 
 
-def bangun_korelasi(panel):
-    raise NotImplementedError
+KATEGORI_PEMICU = ["Pemicu sekunder (20-49,9 mm)", "Pemicu utama (>=50 mm)"]
 
 
-def ringkasan_cakupan(panel):
-    raise NotImplementedError
+def bangun_korelasi(panel: pd.DataFrame) -> pd.DataFrame:
+    """Hanya kejadian yang bertepatan dengan hujan >= 20 mm (ambang pemicu)."""
+    kejadian = panel[(panel["is_bencana"] == 1) & (panel["curah_hujan_mm"] >= 20.0)].copy()
+    kejadian["kategori_pemicu"] = pd.cut(
+        kejadian["curah_hujan_mm"],
+        bins=[20.0, 50.0, 10_000.0],
+        labels=KATEGORI_PEMICU,
+        right=False,
+    )
+    return kejadian.reset_index(drop=True)
+
+
+def ringkasan_cakupan(panel: pd.DataFrame) -> pd.DataFrame:
+    p = panel.assign(tahun=panel["tanggal"].dt.year)
+    baris = []
+    for tahun, g in p.groupby("tahun"):
+        bencana = g[g["is_bencana"] == 1]
+        bulan_nol = sorted(set(range(1, 13)) - set(bencana["tanggal"].dt.month))
+        baris.append({
+            "tahun": int(tahun),
+            "hari_wilayah": len(g),
+            "hari_wilayah_bencana": int(g["is_bencana"].sum()),
+            "catatan_kejadian": int(g["jumlah_kejadian"].sum()),
+            "bulan_tanpa_kejadian": ",".join(map(str, bulan_nol)) or "-",
+        })
+    return pd.DataFrame(baris)
